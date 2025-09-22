@@ -495,6 +495,12 @@ class HomeFragment : Fragment() {
         )
     }
 
+    private fun clearRouteLine() {
+        kakaoMap?.getRouteLineManager()
+            ?.getLayer()
+            ?.removeAll()
+    }
+
     // 경로 리스트 갱신 함수
     private fun updateRoute(latitude: Double, longitude: Double, warning: Int) {
         val locationPoint = LocationPoint(latitude, longitude, warning)
@@ -633,6 +639,7 @@ class HomeFragment : Fragment() {
         fusedLocationClient.removeLocationUpdates(locationCallback)
         warningText.visibility = View.GONE // 후방 알림 비활성화
         speedText.visibility = View.GONE // 속도 텍스트 비활성화
+        clearRouteLine() // 경로 지우기
 
         // route가 비어있으면 서버 전송을 건너뛰거나, 빈 리스트로 보내기
         if (!route.isNullOrEmpty() && startTime != null) {
