@@ -87,7 +87,7 @@ class HomeFragment : Fragment() {
     private var isBicycleLock = false // 자전거 잠금 상태
     private var lockTiltValue: Double? = null
     private val REQUEST_SMS_PERMISSION = 101
-    private var emergencyNumber = "01025376247" // 긴급 메시지를 보낼 전화번호 (테스트용 개발자 폰번호)
+    private var emergencyNumber = "" // 긴급 메시지를 보낼 전화번호 (설정에서 선택)
     private var emergencyMessage = "사용자에게 긴급 상황이 발생했습니다." // 보낼 메시지 내용
     private var isAccident = false // 사고 발생 유무
     private var route: List<LocationPoint>? = null // 좌표 리스트
@@ -103,14 +103,14 @@ class HomeFragment : Fragment() {
     ): View? {
         val view = inflater.inflate(R.layout.fragment_home, container, false)
 
-        // 긴급 연락처 임시로 개발자 번호 사용
+        // 설정에서 선택한 긴급 연락처 사용 (설정 전에는 빈 값)
         val sharedPrefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
-        val choice = sharedPrefs.getString("emergency_number_choice", "01025376247")
+        val choice = sharedPrefs.getString("emergency_number_choice", "")
         val customNumber = sharedPrefs.getString("custom_emergency_number", "")
-        emergencyNumber = if (choice == "custom" && !customNumber.isNullOrEmpty()) {
-            customNumber
+        emergencyNumber = if (choice == "custom") {
+            customNumber.orEmpty()
         } else {
-            choice ?: "01025376247"
+            choice.orEmpty()
         }
 
         warningText = view.findViewById(R.id.warning_text) // 텍스트 뷰 id로 매칭
@@ -724,6 +724,13 @@ class HomeFragment : Fragment() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED) {
             Toast.makeText(context, "위치 권한이 필요합니다.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        // 긴급 연락처가 없으면 전송하지 않고 설정 안내 후 주행 종료
+        if (emergencyNumber.isBlank()) {
+            Toast.makeText(context, "긴급 연락처가 없어 메시지를 보내지 못했습니다. 설정에서 번호를 선택해 주세요.", Toast.LENGTH_LONG).show()
+            stopDriving()
             return
         }
 
